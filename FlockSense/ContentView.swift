@@ -2,20 +2,43 @@
 //  ContentView.swift
 //  FlockSense
 //
-//  Created by Антон on 28/5/26.
+//  Root router: Splash -> Onboarding (first launch only) -> Main app.
 //
 
 import SwiftUI
 
 struct ContentView: View {
-    var body: some View {
-        Text("Hello, world!")
-            .padding()
-    }
-}
+    @AppStorage(SettingsKey.onboarding) private var hasCompletedOnboarding = false
+    @State private var phase: Phase = .splash
 
-struct ContentView_Previews: PreviewProvider {
-    static var previews: some View {
-        ContentView()
+    private enum Phase { case splash, onboarding, main }
+
+    var body: some View {
+        ZStack {
+            switch phase {
+            case .splash:
+                LaunchView {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        phase = hasCompletedOnboarding ? .main : .onboarding
+                    }
+                }
+                .transition(.opacity)
+
+            case .onboarding:
+                OnboardingView {
+                    hasCompletedOnboarding = true
+                    withAnimation(.spring(response: 0.5, dampingFraction: 0.85)) {
+                        phase = .main
+                    }
+                }
+                .transition(.asymmetric(
+                    insertion: .opacity,
+                    removal: .scale(scale: 1.1).combined(with: .opacity)))
+
+            case .main:
+                MainTabView()
+                    .transition(.scale(scale: 0.96).combined(with: .opacity))
+            }
+        }
     }
 }
